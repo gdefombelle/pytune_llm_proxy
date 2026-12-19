@@ -1,3 +1,4 @@
+import os
 
 import uvicorn
 
@@ -6,7 +7,7 @@ from app.main import app
 def run_uvicorn():
     uvicorn.run(
         "app.main:app",
-        host="0.0.0.0",
+        host=os.getenv("PYTUNE_BIND_HOST", "0.0.0.0"),
         port =8007,
         reload= False,
     )
