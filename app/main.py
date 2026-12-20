@@ -120,7 +120,8 @@ async def validation_exception_handler(request, exc):
 
 # Définir le chemin du dossier statique
 static_dir = FilePath(__file__).parent / "static"
-app.mount("/static", StaticFiles(directory=static_dir), name="static")
+if static_dir.is_dir():
+    app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
 @app.get("/")
 async def health_check():
