@@ -1,7 +1,7 @@
 # ===============================
-# Étape 1 : Build avec UV (workspace complet)
+# Étape 1 : Build avec UV (proxy LLM)
 # ===============================
-FROM --platform=linux/amd64 python:3.12-slim AS builder
+FROM python:3.12-slim AS builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
@@ -18,8 +18,8 @@ COPY pyproject.toml uv.lock ./
 # Copier tous les packages + services
 COPY src ./src
 
-# Installer toutes les dépendances dans /app/.venv
-RUN uv sync --no-dev
+# Installer uniquement les dépendances du proxy dans /app/.venv
+RUN uv sync --frozen --no-dev --no-cache --package pytune-llm-proxy
 
 
 # ===============================
