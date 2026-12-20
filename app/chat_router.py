@@ -6,6 +6,7 @@ import json
 import zlib
 
 from pytune_llm.llm_backends.openai_backend import call_openai_llm
+from pytune_llm.model_policy import model_for
 from redis.asyncio import Redis
 from pytune_configuration.redis_config import get_redis_client
 from pytune_llm.llm_utils import compress_json, decompress_json, make_cache_key, serialize_messages
@@ -17,14 +18,15 @@ class Message(BaseModel):
     content: str
 
 class ChatRequest(BaseModel):
-    model: Optional[str] = "gpt-5-mini"
+    model: Optional[str] = None
     messages: List[Message]
     cache: Optional[bool] = True
 
 @router.post("/llm/chat")
 async def chat_completion(req: ChatRequest):
     messages = serialize_messages(req.messages)
-    key = make_cache_key(messages, req.model)
+    model = model_for("LLM_TEXT_MODEL", req.model)
+    key = make_cache_key(messages, model)
     redis: Redis = await get_redis_client()
 
     if req.cache:
@@ -35,7 +37,7 @@ async def chat_completion(req: ChatRequest):
     try:
         response = await call_openai_llm(
             messages=messages,
-            model=req.model
+            model=model
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Chat call failed: {str(e)}")

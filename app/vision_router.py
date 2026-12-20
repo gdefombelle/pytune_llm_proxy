@@ -5,6 +5,7 @@ import hashlib
 import json
 
 from pytune_llm.llm_backends.openai_backend import call_openai_llm
+from pytune_llm.model_policy import model_for
 from redis.asyncio import Redis
 
 router = APIRouter()
@@ -18,7 +19,7 @@ class VisionMessage(BaseModel):
 
 
 class VisionRequest(BaseModel):
-    model: Optional[str] = "gpt-5-mini"
+    model: Optional[str] = None
     prompt: str
     image_urls: List[HttpUrl]
     cache: Optional[bool] = True
@@ -31,7 +32,9 @@ def make_cache_key(prompt: str, image_urls: List[str], model: str) -> str:
 
 @router.post("/llm/vision")
 async def vision_completion(req: VisionRequest):
-    key = make_cache_key(req.prompt, req.image_urls, req.model)
+    model = model_for("LLM_VISION_MODEL", req.model)
+    urls = [str(url) for url in req.image_urls]
+    key = make_cache_key(req.prompt, urls, model)
 
     if req.cache:
         cached = await redis.get(key)
@@ -44,13 +47,13 @@ async def vision_completion(req: VisionRequest):
             {
                 "role": "user",
                 "content": [
-                    {"type": "text", "text": req.prompt},
-                    *[{"type": "image_url", "image_url": {"url": url}} for url in req.image_urls]
+                    {"type": "input_text", "text": req.prompt},
+                    *[{"type": "input_image", "image_url": url} for url in urls]
                 ]
             }
         ]
 
-        response = await call_openai_llm(messages=messages, model=req.model, vision=True)
+        response = await call_openai_llm(messages=messages, model=model, vision=True)
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Vision call failed: {str(e)}")

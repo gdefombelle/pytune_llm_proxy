@@ -35,7 +35,7 @@ async def llm_completion(req: CompletionRequest):
             return {"result": cached, "cached": True}
 
     try:
-        response = await call_llm(req.prompt, req.context or {}, req.metadata or {})
+        response = await call_llm(req.prompt, req.context or {}, metadata=req.metadata or {})
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"LLM call failed: {str(e)}")
 
